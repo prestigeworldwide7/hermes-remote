@@ -1,0 +1,46 @@
+# Credentials — NEVER commit. These grant full control of this Mac.
+token.txt
+.handoff-state.json
+.lifecycle.lock
+.panel-*
+state.json
+takeover-url.txt
+*.log
+*.log.*
+remote.log
+tunnel.log
+
+# Local audit backup of pre-fix source (contains a copy of the old code
+# and, at the time it was taken, live credential files).
+.audit-backup-*/
+.smoke-*/
+tests/.fake_control*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+companion/dist/
+companion/out/
+companion/release/
+native/build/
+native/privacy/build/
+local_vision/.cache/
+*.log
+.DS_Store
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Owner identifiers checked by scripts/export_public.py. Never commit.
+.public-denylist

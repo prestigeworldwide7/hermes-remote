@@ -1,0 +1,8 @@
+node_modules/
+.cache/
+.artifact/
+out/
+build/
+build-native/
+.sock-*/
+.smoke-*/

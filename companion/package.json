@@ -1,0 +1,25 @@
+{
+  "name": "hermes-remote-companion",
+  "productName": "Hermes Remote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local macOS desktop handoff companion",
+  "main": "app/main.cjs",
+  "scripts": {
+    "test": "node scripts/bridge.mjs && node --test test/*.test.cjs",
+    "build": "node scripts/bridge.mjs && node scripts/build.mjs",
+    "smoke": "npm run build && node scripts/smoke.mjs",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@electron/fuses": "2.1.3",
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.1",
+    "esbuild": "0.28.2",
+    "node-api-headers": "1.9.0",
+    "playwright-core": "1.65.2",
+    "prettier": "3.10.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

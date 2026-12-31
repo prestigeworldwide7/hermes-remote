@@ -1,0 +1,251 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  color: #f2f2ed;
+  color-scheme: dark;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: transparent;
+}
+#surface {
+  padding: 4px;
+  --accent: #b9e8a8;
+  --ink: #1b2a18;
+}
+#surface:is([data-state="WAITING_FOR_USER"], [data-state="review"]) {
+  --accent: #f2d199;
+  --ink: #332716;
+}
+#surface:is(
+  [data-state="PAUSED"],
+  [data-state="offline"],
+  [data-state="DONE"]
+) {
+  --accent: #cdd0cc;
+  --ink: #222824;
+}
+#surface[data-state="USER_DRIVING"] {
+  --accent: #bee0ed;
+  --ink: #152b32;
+}
+.pill,
+.card {
+  background: #222724;
+  border: 1px solid #414842;
+  box-shadow: inset 0 1px 0 #ffffff0e;
+}
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 58px;
+  padding: 7px 10px 7px 12px;
+  border-radius: 34px;
+  app-region: drag;
+  user-select: none;
+}
+.emblem {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+  flex: none;
+}
+.identity {
+  flex: 1;
+  min-width: 0;
+}
+.topline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  line-height: 19px;
+  letter-spacing: -0.015em;
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.step {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: #bcc5be;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pill nav,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+button,
+input,
+textarea,
+form,
+nav {
+  app-region: no-drag;
+}
+button {
+  border: 1px solid #58615a;
+  color: #f2f2ed;
+  background: #303731;
+  border-radius: 22px;
+  min-height: 33px;
+  padding: 0 13px;
+  font:
+    600 12px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.14);
+}
+button:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.primary {
+  color: var(--ink);
+  background: var(--accent);
+  border-color: transparent;
+}
+.pill kbd {
+  display: block;
+  font:
+    10px/12px -apple-system,
+    sans-serif;
+}
+.tool {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-content: center;
+  padding: 7px;
+}
+.tool svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+.stop svg {
+  fill: #e3aaa1;
+  stroke: none;
+}
+.card {
+  margin: 6px 8px 0;
+  padding: 17px 19px;
+  border-radius: 17px;
+  max-height: 300px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.eyebrow,
+.meta {
+  font:
+    600 9px ui-monospace,
+    Menlo,
+    monospace;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.eyebrow span,
+.meta > span {
+  color: #a6afa8;
+}
+.card h1 {
+  font-size: 18px;
+  line-height: 1.28;
+  margin: 12px 0 4px;
+  letter-spacing: -0.025em;
+}
+.card p,
+.resume,
+.card pre {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cdd2cd;
+  margin: 5px 0;
+}
+.resume {
+  border-top: 1px solid #444c45;
+  padding-top: 11px;
+  margin-top: 13px;
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 9px;
+}
+.resume b {
+  font-size: 11px;
+  color: var(--accent);
+  margin-top: 2px;
+}
+.actions {
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+.text {
+  min-height: 26px;
+  padding: 0 8px;
+  border: 0;
+  color: #c4dcca;
+  background: transparent;
+}
+.card:has(.meta):not(:has(form)) {
+  padding: 5px 11px;
+}
+.card pre {
+  font:
+    12px/1.45 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  max-height: 90px;
+  overflow: auto;
+  background: #171c18;
+  padding: 9px;
+  border-radius: 8px;
+}
+.warn {
+  color: #f2d199 !important;
+}
+.card form {
+  margin-top: 10px;
+  display: grid;
+  gap: 7px;
+}
+.card label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.card textarea {
+  font: 13px/1.4 inherit;
+  resize: none;
+  background: #151a16;
+  color: #e5ebe4;
+  border: 1px solid #5a665b;
+  border-radius: 8px;
+  padding: 8px;
+}
+.card form button {
+  justify-self: end;
+}

@@ -1,0 +1,5 @@
+name: remote-telegram
+version: 1.5.2
+description: "Deliver a one-use desktop invitation via verified Telegram DMs or operator Mobile sessions on Tailscale."
+provides_hooks:
+  - pre_gateway_dispatch

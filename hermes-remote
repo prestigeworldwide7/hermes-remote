@@ -1,0 +1,3 @@
+#!/bin/bash
+# Hermes Remote launcher — symlinked into ~/.local/bin as `hermes-remote`.
+exec /usr/bin/env python3 "$(dirname "$(readlink -f "$0")")/hermes-remote.py" "$@"

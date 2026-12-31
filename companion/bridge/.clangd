@@ -1,0 +1,2 @@
+CompileFlags:
+  Add: [-I../node_modules/node-api-headers/include]

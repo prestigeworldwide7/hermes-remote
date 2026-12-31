@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Open Mac desktop">
+<meta name="theme-color" content="#000000">
+<title>Your Mac</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0f13'/%3E%3Crect x='12' y='16' width='40' height='26' rx='3' fill='none' stroke='%2337d67a' stroke-width='3'/%3E%3Cpath d='M6 46h52' stroke='%2337d67a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme:dark; --bg:#000; --chip:#1c1c1e; --chip2:#2c2c2e; --line:#ffffff1f; --ink:#f5f5f7; --muted:#98989f;
+    --mint:#30d158; --amber:#ffd60a; --blue:#0a84ff; --violet:#bf5af2; --danger:#ff453a; --state:var(--muted);
+    --mono:ui-monospace,SFMono-Regular,Consolas,monospace; }
+  * {box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body {margin:0;height:100%;background:var(--bg);color:var(--ink);overscroll-behavior:none}
+  body {position:relative;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    font:15px/1.35 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif}
+  body[data-state=agent] {--state:var(--mint)} body[data-state=awaiting] {--state:var(--amber)} body[data-state=human] {--state:var(--blue)}
+  body[data-state=review],body[data-state=paused] {--state:var(--violet)}
+  [hidden] {display:none!important}
+  .sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+  /* buttons */
+  button,input {font:inherit;color:var(--ink);border:0;margin:0}
+  button {cursor:pointer;min-height:44px;padding:0 18px;border-radius:24px;background:var(--chip2);font-size:16px;font-weight:600;white-space:nowrap;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  button:active:not(:disabled) {opacity:.7} button:disabled,input:disabled {opacity:.4;cursor:default}
+  button:focus-visible,input:focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+  button.primary {background:var(--ink);color:#000}
+  button.circle {flex:none;width:46px;min-width:46px;height:46px;padding:0;border-radius:50%;background:var(--chip);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center}
+  button.link {min-height:32px;padding:0;background:none;color:var(--blue);font-size:13px;font-weight:500}
+  svg {width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* top bar: end · who has control · more */
+  header {flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px}
+  #title {flex:1;min-width:0;text-align:center}
+  h1 {margin:0;font-size:16px;font-weight:600;letter-spacing:-.2px}
+  #ownership {margin:1px 0 0;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:12.5px;min-width:0}
+  #modeText {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #dot {flex:none;width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  #dot.live {background:var(--state)} #dot.err {background:var(--danger)}
+  #endBtn span {display:none}
+  #endBtn.confirm {width:auto;padding:0 16px 0 12px;gap:6px;border-radius:23px;color:var(--danger);background:#ff453a26;border-color:#ff453a59;font-size:15px}
+  #endBtn.confirm span {display:inline}
+
+  /* the desktop */
+  main {flex:1;min-height:0;display:flex}
+  #stage {flex:1;min-width:0;position:relative;overflow:hidden;background:#000;touch-action:none;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #world {position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;will-change:transform;background:#0b0b0c}
+  #world img {position:absolute;display:block;-webkit-user-drag:none;pointer-events:none}
+  #screen {left:0;top:0;width:100%;height:100%} #screen:not([src]) {visibility:hidden}
+  #cursor {position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none}
+  #cursor svg {position:absolute;left:-3px;top:-2px;width:22px;height:22px;stroke:#fff;stroke-width:1.3;fill:#000;filter:drop-shadow(0 1px 2px #0009)}
+  #marks {position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .ripple {position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#ffffff40;border:1.5px solid #ffffffb3;animation:ripple .45s ease-out forwards}
+  .ripple.alt {background:#ffd60a40;border-color:var(--amber)}
+  .hold {position:absolute;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:#ffd60a26;border:2px solid var(--amber);animation:pop .16s ease-out}
+  .dragline {position:absolute;height:2px;margin-top:-1px;border-radius:1px;background:var(--amber);transform-origin:0 50%}
+  @keyframes ripple {from {transform:scale(.3);opacity:1} to {transform:scale(1.3);opacity:0}}
+  @keyframes pop {from {transform:scale(.5);opacity:0} to {transform:scale(1);opacity:1}}
+  #banner {position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#000000d9;
+    padding:12px 32px;color:var(--muted);font-size:15px} #banner.show {display:flex}
+  #stage .chip {position:absolute;min-height:34px;padding:0 12px;border-radius:17px;background:#1c1c1ed9;border:1px solid var(--line);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+  #zfit {left:12px;bottom:10px} #zfit span {font:12px var(--mono);color:var(--muted)}
+  #scrollHint {left:50%;top:10px;transform:translateX(-50%);pointer-events:none;color:var(--muted)}
+
+  /* dock: one row of controls, cards only when something needs you */
+  #mode {flex:none;position:relative;display:flex;flex-direction:column;gap:8px;max-height:62%;overflow-y:auto;
+    padding:8px 14px calc(12px + env(safe-area-inset-bottom))}
+  #actions {display:flex;align-items:center;gap:10px;min-height:48px;flex-wrap:wrap}
+  #actions > button:not(.circle) {min-height:48px}
+  #pauseBtn {background:none;border:1px solid var(--line);font-weight:500}
+  #stepText {flex:1;min-width:0;margin:0;color:var(--muted);font-size:13.5px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  body[data-drive="1"] #stepText {flex:1 0 100%;order:-1;text-align:center;font-size:12.5px;-webkit-line-clamp:1}
+  body[data-drive="1"] #doneBtn {flex:1}
+  #modeNote {margin:0;text-align:center;color:var(--muted);font-size:11.5px} #modeNote:empty {display:none}
+  #deliveryStatus:not(:empty) {align-self:center;max-width:100%;padding:8px 14px;border-radius:16px;background:#ff453a24;border:1px solid #ff453a4d;
+    color:#ff8a82;font-size:13px;text-align:center}
+  .card {padding:12px 14px;border-radius:16px;background:var(--chip);border:1px solid var(--line)}
+  #notice {border-color:#ffd60a66;background:#ffd60a14;color:#ffe680;font-size:13px}
+  #ask,#consent {display:none} #ask.show,#consent.show {display:block}
+  #ask {border-color:#ffd60a4d}
+  #askReason {margin:0;color:var(--muted);font-size:13px;overflow-wrap:anywhere} #askReason:empty {display:none}
+  #askPrompt {margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+  #askForm {margin-top:10px}
+  .row {display:flex;align-items:center;gap:8px}
+  .fine {margin:6px 0 0;color:var(--muted);font-size:12px}
+  input {flex:1;min-width:0;min-height:46px;padding:8px 16px;font-size:16px;border-radius:23px;background:var(--chip2);border:1px solid var(--line)}
+  input::placeholder {color:#7c7c84}
+  #consent {border-color:#ffd60a66}
+  .eyebrow {display:block;color:var(--amber);font-size:12px;font-weight:600;margin-bottom:4px}
+  #consentPrompt {font-size:14px;overflow-wrap:anywhere}
+  #consentButtons {display:flex;gap:8px;margin-top:10px}
+  #consentButtons button {flex:1;min-height:42px;font-size:14px;padding:0 10px}
+  #consentButtons .grant {background:var(--ink);color:#000} #consentButtons .grant.armed {background:var(--amber)}
+  #consentButtons .refuse {background:#2a1a1c;color:var(--danger);border-color:#ff453a59}
+  #consentNote {font-size:12px;color:var(--muted);margin-top:6px}
+
+  /* keyboard: an invisible field carries the phone keyboard; keys go straight to the Mac */
+  #kbin {position:absolute;left:0;bottom:0;width:8px;height:24px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none;caret-color:transparent}
+  #keyrow {display:none;align-items:center;gap:8px}
+  #keys {flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px} #keys::-webkit-scrollbar {display:none}
+  #keys button {flex:none;min-height:40px;min-width:44px;padding:0 12px;border-radius:20px;background:var(--chip);border:1px solid var(--line);font-size:15px;font-weight:500}
+  #keys .on {background:var(--blue);border-color:var(--blue);color:#fff}
+  #keyrow .circle {width:40px;min-width:40px;height:40px}
+  body.kb #keyrow {display:flex}
+  /* keys held while tapping: ⌘-tap and ⇧-tap select several items */
+  #modrow {display:none;align-items:center;gap:6px}
+  #modHint {flex:1;min-width:0;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #modrow button {flex:none;min-height:36px;min-width:42px;padding:0 10px;border-radius:18px;background:var(--chip);border:1px solid var(--line);font-size:15px;font-weight:500}
+  #modrow .on {background:var(--blue);border-color:var(--blue);color:#fff}
+  body[data-mods="1"] #modHint {color:var(--ink)}
+  body[data-drive="1"] #modrow {display:flex}
+  body.kb #modrow {display:none}
+  body.kb #actions,body.kb #modeNote {display:none}
+  body.compact header {padding-block:2px} body.compact h1 {font-size:14px} body.compact #mode {padding-block:4px 6px;max-height:50%}
+
+  /* sheets */
+  #scrim {position:absolute;inset:0;z-index:20;background:#000a}
+  #sheet {position:absolute;left:0;right:0;bottom:0;z-index:21;max-width:560px;max-height:82%;margin:auto;overflow-y:auto;
+    padding:8px 18px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--chip);border-top:1px solid var(--line)}
+  #sheet .grab {width:36px;height:5px;margin:0 auto 12px;border-radius:3px;background:#ffffff40}
+  #sheet h2 {margin:0 0 4px;font-size:17px;font-weight:650}
+  #sheet .row {margin-top:12px} #sheet .row > button {flex:1}
+  .zoomrow {display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+  .zoomrow span:first-child {flex:1;color:var(--muted);font-size:14px}
+  .zoomrow button {width:44px;min-width:44px;padding:0;font-size:20px;background:var(--chip2)}
+  dl {margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:14px}
+  dt {font-weight:600} dd {margin:0;color:var(--muted)}
+  .ended {flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center}
+  .ended p {color:var(--muted);max-width:320px}
+
+  @media (min-width:720px) and (min-height:520px) {
+    #mode {align-items:center} #mode > * {width:100%;max-width:560px}
+    body[data-drive="1"] #keyrow {display:flex} body.kb #actions {display:flex} body.kb #modeNote {display:block}
+    body[data-drive="1"] #kbBtn,body[data-drive="1"] #pasteBtn,#kbHide {display:none}
+    body[data-drive="1"] #modrow {display:none}   /* the key row is always up here and carries the same keys */
+  }
+</style>
+</head>
+<body data-state="unknown">
+<header>
+  <button id="endBtn" class="circle" aria-label="End session" aria-describedby="modeNote" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>End session?</span></button>
+  <div id="title">
+    <h1>Your Mac</h1>
+    <p id="ownership"><span id="dot"></span><span id="modeText" role="status">Checking who has control…</span><span id="modePill" class="sr">Checking</span></p>
+  </div>
+  <button id="moreBtn" class="circle" aria-label="Zoom and gestures" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/></svg></button>
+</header>
+<main aria-label="Mac desktop view">
+  <div id="stage">
+    <div id="world">
+      <img id="screen" alt="Mac screen" draggable="false">
+      <div id="cursor" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v15.5l4.2-3.7 2.7 6.2 2.6-1.1-2.7-6.1H15.5z"/></svg></div>
+    </div>
+    <div id="marks"></div>
+    <div id="scrollHint" class="chip" hidden></div>
+    <button id="zfit" class="chip" aria-label="Fit to screen" hidden><span id="zoomlevel">1.0×</span>Fit</button>
+    <div id="banner" class="show" role="status">Connecting to your Mac…</div>
+  </div>
+</main>
+<section id="mode" aria-label="Control dock">
+  <div id="deliveryStatus" role="status" aria-live="polite"></div>
+  <div id="notice" class="card" role="alert" hidden>The Telegram agent could not be paused. It may still see the screen — don’t enter secrets. End the session if unsure.</div>
+  <div id="consent" class="card" role="status"><span class="eyebrow">macOS is asking</span><div id="consentPrompt"></div>
+    <div id="consentButtons"></div><div id="consentNote"></div></div>
+  <div id="ask" class="card">
+    <p id="askReason"></p><p id="askPrompt"></p>
+    <div id="askForm" hidden>
+      <div class="row"><input id="askInput" type="password" inputmode="text" aria-label="Requested input for the Mac" placeholder="Type the answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" disabled><button id="askSend" class="primary" disabled>Send</button></div>
+      <p class="fine" id="askNote">Masked on this phone. Verify the focused field on the Mac.</p>
+    </div>
+    <button id="useForm" class="link" hidden>Requested field</button>
+  </div>
+  <div id="keyrow" role="group" aria-label="Mac keyboard">
+    <button class="circle" data-act="paste" aria-label="Send text">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="12" height="16" rx="2.5"/><path d="M9.5 3.5h5v2.6a.9.9 0 0 1-.9.9h-3.2a.9.9 0 0 1-.9-.9zM9 12h6M9 15.5h4"/></svg></button>
+    <div id="keys">
+      <button data-key="escape" aria-label="Escape">Esc</button>
+      <button data-key="tab" aria-label="Tab">Tab</button>
+      <button data-mod="cmd" aria-label="Command" aria-pressed="false">⌘</button>
+      <button data-mod="alt" aria-label="Option" aria-pressed="false">⌥</button>
+      <button data-mod="ctrl" aria-label="Control" aria-pressed="false">⌃</button>
+      <button data-mod="shift" aria-label="Shift" aria-pressed="false">⇧</button>
+      <button data-key="left" aria-label="Left">←</button>
+      <button data-key="up" aria-label="Up">↑</button>
+      <button data-key="down" aria-label="Down">↓</button>
+      <button data-key="right" aria-label="Right">→</button>
+      <button data-key="delete" aria-label="Delete">⌫</button>
+      <button data-key="return" aria-label="Return">⏎</button>
+    </div>
+    <button id="kbHide" class="circle" aria-label="Hide keyboard">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="11" rx="2.5"/><path d="M7 8h.01M10.3 8h.01M13.7 8h.01M17 8h.01M8 11.5h8M9.5 18.5 12 21l2.5-2.5"/></svg></button>
+  </div>
+  <div id="modrow" role="group" aria-label="Keys held while you tap">
+    <span id="modHint"></span>
+    <button data-hold="cmd" aria-label="Hold Command while tapping" aria-pressed="false" disabled>⌘</button>
+    <button data-hold="shift" aria-label="Hold Shift while tapping" aria-pressed="false" disabled>⇧</button>
+    <button data-hold="alt" aria-label="Hold Option while tapping" aria-pressed="false" disabled>⌥</button>
+    <button data-hold="ctrl" aria-label="Hold Control while tapping" aria-pressed="false" disabled>⌃</button>
+  </div>
+  <div id="actions">
+    <p id="stepText"></p>
+    <button id="pasteBtn" class="circle" data-act="paste" aria-label="Send text" hidden disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="12" height="16" rx="2.5"/><path d="M9.5 3.5h5v2.6a.9.9 0 0 1-.9.9h-3.2a.9.9 0 0 1-.9-.9zM9 12h6M9 15.5h4"/></svg></button>
+    <button id="pauseBtn" hidden disabled>Pause</button>
+    <button id="modeBtn" disabled>Take control</button>
+    <button id="doneBtn" class="primary" hidden disabled aria-label="Done — hand back to Hermes" aria-describedby="modeNote">Return control</button>
+    <button id="kbBtn" class="circle" aria-label="Keyboard" hidden disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8 14h8"/></svg></button>
+  </div>
+  <p id="modeNote"></p>
+  <input id="kbin" type="password" inputmode="text" aria-label="Keyboard for the focused Mac field" autocomplete="off"
+         autocorrect="off" autocapitalize="off" spellcheck="false" disabled>
+</section>
+<div id="scrim" hidden></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="grab"></div>
+  <div data-panel="more">
+    <h2 id="sheetTitle">Zoom and gestures</h2>
+    <div class="zoomrow"><span>Zoom</span><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button></div>
+    <dl>
+      <dt>Pinch</dt><dd>Zoom in and out</dd>
+      <dt>Drag</dt><dd>Move around when zoomed in; otherwise scroll the page</dd>
+      <dt>Tap</dt><dd>Click</dd>
+      <dt>Double-tap</dt><dd>Double-click</dd>
+      <dt>Touch and hold</dt><dd>Right-click, or keep holding and drag to drag</dd>
+      <dt>⌘ or ⇧, then tap</dt><dd>Select several items; the key stays held until you tap it again</dd>
+    </dl>
+    <p class="fine"><span id="meta">Connecting…</span> · Ending the session closes the link and the tunnel.</p>
+  </div>
+  <div data-panel="paste" hidden>
+    <h2>Send text to your Mac</h2>
+    <p class="fine">Typed into the field that’s focused on the Mac. Never shown to the agent.</p>
+    <div class="row"><input id="pasteInput" type="password" inputmode="text" aria-label="Text to send to the Mac" placeholder="Paste or type" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <button id="pasteShow" class="link" aria-pressed="false">Show</button></div>
+    <div class="row"><button id="pasteClip" hidden>Paste</button><button id="pasteSend" class="primary">Send</button></div>
+    <p class="fine" id="pasteNote"></p>
+  </div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  function $(id) { return document.getElementById(id); }
+
+  var img = $("screen"), world = $("world"), stage = $("stage"), marks = $("marks"), cursorEl = $("cursor");
+  var dot = $("dot"), meta = $("meta"), banner = $("banner"), zfit = $("zfit"), zoomLevel = $("zoomlevel"), scrollHint = $("scrollHint");
+  var askBox = $("ask"), askPrompt = $("askPrompt"), askInput = $("askInput"), askSend = $("askSend");
+  var askReason = $("askReason"), askForm = $("askForm"), useForm = $("useForm"), manualTarget = false;
+  var stepText = $("stepText"), dock = $("mode"), modeNote = $("modeNote"), notice = $("notice");
+  var pauseBtn = $("pauseBtn"), doneBtn = $("doneBtn"), modeBtn = $("modeBtn"), modePill = $("modePill"), modeText = $("modeText");
+  var kbInput = $("kbin"), kbBtn = $("kbBtn"), pasteBtn = $("pasteBtn"), pasteInput = $("pasteInput");
+  var sheet = $("sheet"), scrim = $("scrim");
+  var captureId = "", frameW = 0, frameH = 0;
+  var activeMods = [];           // keys held for the next key press, and for taps until released
+  var control = {}, changingOwner = false, ending = false, stopped = false;
+  var feedLost = false, ownerLost = false, localPrompt = false;
+  var pollTimers = [];
+
+  /* ---- delivery ------------------------------------------------------- */
+  var deliveryStatus = $("deliveryStatus");
+  var selecting = 0, selectionUnsafe = false, selectionEpoch = 0;
+  var pointerChain = Promise.resolve();
+  var POINTER = ["click", "click_at", "drag"];
+  function say(text) { deliveryStatus.textContent = text; }
+
+  function send(path, payload) {
+    return fetch(path, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload), credentials: "same-origin", redirect: "error", signal: AbortSignal.timeout(10000)
+    }).then(function (r) {
+      // Keep the body: a 409 may carry a macOS consent prompt that the
+      // panel has to render, and the status code alone cannot say so.
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) {
+          var err = new Error(String(r.status));
+          err.body = d;
+          throw err;
+        }
+        if (!d || d.ok !== true) throw new Error("No acknowledgment");
+        return d;
+      });
+    });
+  }
+
+  function refused(err, path) {
+    var body = err.body || {};
+    if (err.message === "401") expireSession();
+    if (body.error === "consent_prompt_required") {
+      say("Input refused. Answer the macOS prompt first.");
+      renderConsent(body.consent || {}, true);
+      return new Error("consent_prompt_required");
+    }
+    if (err.message === "409" && path === "/input") pollControl();
+    say(err.message === "409" ? "Action refused. Check who has control, then tap the intended Mac field again." :
+      err.message === "401" ? "Session expired. Reopen the panel from a current link." :
+      "Delivery not confirmed. Check the Mac before trying again; nothing is resent automatically.");
+    return new Error("Delivery not confirmed");
+  }
+
+  function post(path, payload) {
+    if (path !== "/control" && !canDrive()) return Promise.reject(new Error("Input paused"));
+    var pointer = path === "/input" && POINTER.indexOf(payload.action) !== -1;
+    var typing = path === "/input" && (payload.action === "type" || payload.action === "type_into_focused");
+    var job;
+    if (pointer) {
+      // A tap picks a new target. Nothing typed for the old one may follow it there.
+      var epoch = ++selectionEpoch;
+      selectionUnsafe = true; selecting++;
+      askInput.value = ""; pasteInput.value = ""; keyQueue = [];
+      // Taps are delivered one at a time, in the order they were made.
+      var run = function () {
+        if (!canDrive()) return Promise.reject(new Error("Input paused"));
+        return send(path, payload);
+      };
+      job = pointerChain.then(run, run).then(function (d) {
+        if (epoch === selectionEpoch) selectionUnsafe = false;
+        return d;
+      });
+      pointerChain = job.catch(function () {});
+    } else {
+      if (typing && selectionUnsafe) {
+        say("Not sent. Wait for the click, then tap the intended Mac field again.");
+        return Promise.reject(new Error("Target not confirmed"));
+      }
+      job = send(path, payload);
+    }
+    return job.then(function (d) {
+      if (!selectionUnsafe) say("");
+      if (path === "/input") { sinceBase = 0; requestFrame(); }   // show the result as soon as it can be seen
+      return d;
+    }, function (err) {
+      if (err.message === "Input paused") throw err;
+      throw refused(err, path);
+    }).finally(function () { if (pointer) { selecting--; pumpKeys(); } });
+  }
+
+  /* ---- view model ----------------------------------------------------- */
+  //
+  // The desktop is laid out once, in SCREEN POINTS, and moved with a single
+  // CSS transform. Pinch and pan therefore follow the fingers at display
+  // rate: the network is asked for pixels, never for geometry.
+  var screenW = 1440, screenH = 900;   // the Mac's screen, in points
+  var zoom = 1.0;                      // 1.0 = the whole screen fits the stage
+  var viewCx = 720, viewCy = 450;      // screen point shown at the stage centre
+  var MAX_ZOOM = 8.0, SHARP_FROM = 1.25;
+  var cursorPos = null;
+
+  function fitScale() {
+    var r = stage.getBoundingClientRect();
+    return Math.min(r.width / screenW, r.height / screenH) || 1;
+  }
+  function viewScale() { return fitScale() * zoom; }   // CSS pixels per screen point
+  function viewSize() {
+    // What the stage can show at this zoom, in screen points (may exceed the screen).
+    var r = stage.getBoundingClientRect(), k = viewScale();
+    return { w: r.width / k, h: r.height / k };
+  }
+  function clampAxis(c, visible, total) {
+    return visible >= total ? total / 2 : Math.max(visible / 2, Math.min(total - visible / 2, c));
+  }
+  function clampView() {
+    var vs = viewSize();
+    viewCx = clampAxis(viewCx, vs.w, screenW);
+    viewCy = clampAxis(viewCy, vs.h, screenH);
+  }
+  // Past an edge the view follows the finger at a fraction, then springs back.
+  function rubber(c, visible, total) {
+    var lim = clampAxis(c, visible, total);
+    return lim + (c - lim) * 0.3;
+  }
+  function screenAt(clientX, clientY) {
+    // The screen point under a client point; may lie outside the screen.
+    var r = stage.getBoundingClientRect(), k = viewScale();
+    return { x: viewCx + (clientX - r.left - r.width / 2) / k,
+             y: viewCy + (clientY - r.top - r.height / 2) / k };
+  }
+  function toScreen(clientX, clientY, clamp) {
+    var s = screenAt(clientX, clientY);
+    if (clamp) return { x: Math.max(0, Math.min(screenW, s.x)), y: Math.max(0, Math.min(screenH, s.y)) };
+    return (s.x < 0 || s.y < 0 || s.x > screenW || s.y > screenH) ? null : s;
+  }
+  // Pixels in the driver capture the click is resolved against.
+  function toFrame(s) {
+    return { x: Math.max(0, Math.min(frameW - 1, Math.round(s.x / screenW * frameW))),
+             y: Math.max(0, Math.min(frameH - 1, Math.round(s.y / screenH * frameH))) };
+  }
+  function haveCapture() { return !!captureId && frameW > 0 && frameH > 0; }
+
+  function applyView(animate) {
+    var r = stage.getBoundingClientRect(), k = viewScale();
+    var tx = r.width / 2 - viewCx * k, ty = r.height / 2 - viewCy * k;
+    world.style.width = screenW + "px";
+    world.style.height = screenH + "px";
+    world.style.transition = animate ? "transform .26s cubic-bezier(.2,.8,.2,1)" : "none";
+    world.style.transform = "translate3d(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px,0) scale(" + k.toFixed(5) + ")";
+    cursorEl.hidden = !cursorPos;
+    // True to the Mac's scale once zoomed in, but never too small to find: 12px at fit, 22px at most.
+    var tip = Math.max(12, Math.min(22, 22 * k)) / 22;
+    if (cursorPos) cursorEl.style.transform = "translate(" + cursorPos.x + "px," + cursorPos.y + "px) scale(" + (tip / k).toFixed(4) + ")";
+    zfit.hidden = zoom <= 1.02;
+    zoomLevel.textContent = zoom.toFixed(1) + "×";
+  }
+
+  function zoomTo(z, clientX, clientY) {
+    // Zoom about a client point (default: the stage centre), keeping what is under it in place.
+    var r = stage.getBoundingClientRect();
+    if (clientX === undefined) { clientX = r.left + r.width / 2; clientY = r.top + r.height / 2; }
+    var s = screenAt(clientX, clientY);
+    zoom = Math.max(1, Math.min(MAX_ZOOM, z));
+    var k = viewScale();
+    viewCx = s.x - (clientX - r.left - r.width / 2) / k;
+    viewCy = s.y - (clientY - r.top - r.height / 2) / k;
+    clampView(); applyView(true); settle();
+  }
+  function setZoom(z) { zoomTo(z); }
+
+  /* ---- frame feed ----------------------------------------------------- */
+  //
+  // Two layers share the transformed world:
+  //   /frame.jpg  the whole screen (driver capture, with a capture_id). Always
+  //               present, so there is something under the fingers at any zoom.
+  //   /view.jpg   a native-resolution crop of the part being looked at, laid
+  //               over it once the view comes to rest. Only an enhancement:
+  //               without it a zoomed view is softer, not broken.
+  //
+  // Each request names the frame already on screen (`have`); an unchanged
+  // screen is answered with an empty 204, so a still desktop costs no image.
+  var sharp = null, sharpKey = "", sharpDigest = "", sharpRetryAt = 0, sinceBase = 0;
+  var frameDigest = "", misses = 0, lastFrames = [];
+  var frameBusy = false, frameAgain = false, frameTimer = 0;
+
+  function requestFrame() {
+    // Single flight: a pinch can ask sixty times a second; one request runs at a time.
+    if (stopped || document.hidden) return;
+    clearTimeout(frameTimer); frameTimer = 0;
+    if (frameBusy) { frameAgain = true; return; }
+    frameBusy = true;
+    var p;
+    try { p = fetchFrame(); } catch (e) { p = Promise.resolve(400); }
+    Promise.resolve(p).then(function (gap) { return gap; }, function () { return 400; }).then(function (gap) {
+      frameBusy = false;
+      if (stopped) return;
+      if (frameAgain) { frameAgain = false; requestFrame(); }
+      else frameTimer = setTimeout(requestFrame, gap || 0);
+    });
+  }
+
+  function fetchFrame() {
+    if (zoom <= SHARP_FROM) dropSharp();
+    var wantSharp = zoom > SHARP_FROM && !gesturing() && Date.now() >= sharpRetryAt && img.getAttribute("src") && sinceBase < 2;
+    if (wantSharp) { sinceBase++; return fetchSharp(); }
+    sinceBase = 0;
+    return fetchBase();
+  }
+
+  function decode(blob) {
+    return new Promise(function (resolve, reject) {
+      var next = document.createElement("img"), src = URL.createObjectURL(blob);
+      next.draggable = false;
+      next.onerror = function () { URL.revokeObjectURL(src); reject(new Error("Invalid image")); };
+      next.onload = function () { next.onload = next.onerror = null; resolve(next); };
+      next.src = src;
+    });
+  }
+  function release(el) {
+    var src = el && el.src;
+    if (src && src.indexOf("blob:") === 0) URL.revokeObjectURL(src);
+  }
+  function dropSharp() {
+    if (!sharp) return;
+    sharp.remove(); release(sharp);
+    sharp = null; sharpKey = sharpDigest = "";
+  }
+  function noteCursor(get) {
+    var x = parseFloat(get("X-Cursor-X")), y = parseFloat(get("X-Cursor-Y"));
+    // Best effort on the server: a response without a position keeps the last one known
+    // rather than blinking the pointer off.
+    if (Number.isFinite(x) && Number.isFinite(y)) cursorPos = { x: x, y: y };
+  }
+  function live() {
+    if (stopped) return;
+    if (feedLost) { feedLost = false; renderOwner(); }
+    banner.classList.remove("show");
+    dot.className = "live";
+    misses = 0;
+    var now = Date.now();
+    lastFrames.push(now);
+    lastFrames = lastFrames.filter(function (t) { return now - t < 3000; });
+    meta.textContent = "Live · " + (lastFrames.length / 3).toFixed(1) + " fps";
+  }
+
+  function fetchBase() {
+    var url = "frame.jpg?t=" + Date.now() + (frameDigest ? "&have=" + frameDigest : "");
+    return fetch(url, { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(6000) })
+      .then(function (r) {
+        if (r.status === 401) expireSession();
+        if (r.status !== 200 && r.status !== 204) throw new Error("HTTP " + r.status);
+        // Keep pending headers off the visible frame until its pixels are ready.
+        var get = function (name) { return r.headers.get(name); };
+        var adopt = function () {
+          var sw = Number(get("X-Screen-W")), sh = Number(get("X-Screen-H"));
+          if (sw > 0 && sh > 0 && (sw !== screenW || sh !== screenH)) {
+            viewCx *= sw / screenW; viewCy *= sh / screenH;
+            screenW = sw; screenH = sh;
+            dropSharp(); clampView();
+          }
+          captureId = (get("X-Capture-Id") || "").trim();
+          frameW = Number(get("X-Frame-Width")) || 0; frameH = Number(get("X-Frame-Height")) || 0;
+          frameDigest = /^[0-9a-f]{16}$/.test(get("X-Frame-Digest") || "") ? get("X-Frame-Digest") : "";
+          noteCursor(get);
+          applyView(false);
+        };
+        if (r.status === 204) { if (!stopped) adopt(); return 140; }
+        return r.blob().then(decode).then(function (next) {
+          if (stopped) { release(next); return 0; }
+          var old = img;
+          next.id = "screen"; next.alt = "Mac screen";
+          old.replaceWith(next); img = next; release(old);
+          // Fresh beats sharp while the view is moving: an old crop would hide the change.
+          if (sharp && gesturing()) dropSharp();
+          adopt();
+          return 0;
+        });
+      })
+      .then(function (gap) { live(); return gap; })
+      .catch(function (err) {
+        if (stopped) return 400;
+        // One missed frame is not an outage — the capture is serialized and
+        // can lose a race with a slow request. Only call it offline after
+        // several consecutive failures.
+        misses = (misses || 0) + 1;
+        // Allow a cold capture a little longer than a previously live feed.
+        if (misses >= (img.getAttribute("src") ? 3 : 6) || err.name === "TimeoutError") {
+          if (!feedLost) { feedLost = true; discardInput(); renderOwner(); }
+          dot.className = "err";
+          banner.classList.add("show");
+          banner.textContent = "Screen unavailable. Input paused. Check your connection; the view will reconnect automatically.";
+          meta.textContent = "Offline";
+        }
+        return 400;
+      });
+  }
+
+  function sharpRect() {
+    // What is visible plus a margin, so a small pan lands on sharp pixels.
+    var vs = viewSize();
+    var w = Math.min(screenW, vs.w * 1.24), h = Math.min(screenH, vs.h * 1.24);
+    return { x: Math.max(0, Math.min(screenW - w, viewCx - w / 2)),
+             y: Math.max(0, Math.min(screenH - h, viewCy - h / 2)), w: w, h: h };
+  }
+
+  function fetchSharp() {
+    var q = sharpRect();
+    // Older running Mac servers mis-crop at a zero left offset. Keep the
+    // first screen point on the correctly positioned base image instead.
+    if (q.x < 1 && q.w > 1) { q.w -= 1 - q.x; q.x = 1; }
+    var key = [q.x, q.y, q.w, q.h].map(function (n) { return n.toFixed(1); }).join(",");
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    var ow = Math.round(Math.max(400, Math.min(2400, Math.max(q.w, q.h) * viewScale() * dpr)));
+    var url = "view.jpg?t=" + Date.now() + "&x=" + q.x.toFixed(1) + "&y=" + q.y.toFixed(1) +
+              "&w=" + q.w.toFixed(1) + "&h=" + q.h.toFixed(1) + "&ow=" + ow + "&cursor=0" +
+              (key === sharpKey && sharpDigest ? "&have=" + sharpDigest : "");
+    return fetch(url, { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(6000) })
+      .then(function (r) {
+        if (r.status === 401) expireSession();
+        if (r.status !== 200 && r.status !== 204) throw new Error("HTTP " + r.status);
+        var get = function (name) { return r.headers.get(name); };
+        if (r.status === 204) { noteCursor(get); applyView(false); return 140; }
+        var box = { x: parseFloat(get("X-Region-X")), y: parseFloat(get("X-Region-Y")),
+                    w: Number(get("X-Region-W")), h: Number(get("X-Region-H")) };
+        if (!Number.isFinite(box.x) || !Number.isFinite(box.y) || !(box.w > 0 && box.h > 0)) throw new Error("Invalid frame region");
+        var digest = /^[0-9a-f]{16}$/.test(get("X-Frame-Digest") || "") ? get("X-Frame-Digest") : "";
+        return r.blob().then(decode).then(function (next) {
+          if (stopped || zoom <= SHARP_FROM) { release(next); return 0; }
+          next.id = "sharp"; next.alt = "";
+          next.style.left = box.x + "px"; next.style.top = box.y + "px";
+          next.style.width = box.w + "px"; next.style.height = box.h + "px";
+          if (sharp) { sharp.replaceWith(next); release(sharp); } else world.insertBefore(next, cursorEl);
+          sharp = next; sharpKey = key; sharpDigest = digest;
+          noteCursor(get); applyView(false);
+          return 0;
+        });
+      })
+      .then(function (gap) { live(); return gap; })
+      .catch(function () {
+        // Retry later; meanwhile the whole-screen frame keeps the view alive.
+        sharpRetryAt = Date.now() + 15000;
+        dropSharp();
+        return 0;
+      });
+  }
+
+  function startPolling() {
+    requestFrame();
+    // Watchdog only: the feed normally re-arms itself as each frame lands.
+    pollTimers.push(setInterval(function () { if (!frameBusy && !frameTimer) requestFrame(); }, 1500));
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && !stopped) { requestFrame(); pollControl(); }
+  });
+
+  /* ---- macOS permission prompts --------------------------------------- */
+  var consentBox = $("consent"), consentText = $("consentPrompt");
+  var consentButtons = $("consentButtons"), consentNote = $("consentNote");
+  var consentArmed = "", consentTimer = null, consentSending = false, consentKey = "", lastConsent = null;
+  function consentDisarm() { clearTimeout(consentTimer); consentArmed = ""; }
+  function renderConsent(prompt, available) {
+    if (stopped) return;
+    var blocking = !!(prompt && prompt.buttons);
+    lastConsent = blocking ? prompt : null;
+    if (blocking !== localPrompt) { localPrompt = blocking; discardInput(); renderOwner(); }
+    consentBox.classList.toggle("show", blocking || available === false);
+    if (!blocking) {
+      consentText.textContent = "Permission prompts can’t be read right now. If macOS asks for something, decide on the Mac.";
+      consentButtons.textContent = ""; consentNote.textContent = ""; consentDisarm(); consentKey = "";
+      return;
+    }
+    consentText.textContent = prompt.text || "macOS is asking for permission.";
+    var state = phoneState(control);
+    var mine = (state === "human" || state === "awaiting") && !changingOwner && !ending && !feedLost;
+    var raw = (prompt.buttons || []).filter(function (b) { return String(b.name || "").trim(); });
+    // A refusal can never hand a secret to anyone, so it is offered in one
+    // tap. A grant stays a two-tap decision, and a credential prompt never
+    // offers one at all -- the server already filters those out, and this
+    // repeats the rule for replies from an older server.
+    var protectedPrompt = !!prompt.protected || /keychain|safe storage/i.test(prompt.text || "");
+    var names = raw.map(function (b) {
+      var n = String(b.name).trim();
+      var kind = b.kind || (/^(deny|don['’]?t allow|cancel|no|not now)$/i.test(n) ? "deny" : "grant");
+      return { name: n, kind: kind === "deny" ? "deny" : "grant" };
+    }).filter(function (b) { return !(protectedPrompt && b.kind === "grant"); });
+    var hasDeny = names.some(function (b) { return b.kind === "deny"; });
+    var key = names.join("|") + "|" + (prompt.text || "") + "|" + mine + "|" + consentArmed + "|" + consentSending;
+    if (key === consentKey) return;
+    consentKey = key;
+    consentButtons.textContent = "";
+    names.forEach(function (entry) {
+      var name = entry.name, grant = entry.kind === "grant";
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = grant ? "grant" + (consentArmed === name ? " armed" : "") : "refuse";
+      b.textContent = grant && consentArmed === name ? "Tap again to " + name.toLowerCase() : name;
+      b.disabled = !mine || consentSending;
+      b.addEventListener("click", function () { answerConsent(name, grant, prompt); });
+      consentButtons.appendChild(b);
+    });
+    consentNote.textContent = !mine ? "Take control to answer this prompt." :
+      protectedPrompt && !hasDeny ? "macOS is asking for a credential. Nothing can be answered safely from here; refuse it on the Mac." :
+      !names.length ? "macOS is asking. Answer it on the Mac, or wait for the choices to appear here." :
+      protectedPrompt ? "Deny refuses the request on your Mac. Nothing is granted." :
+      consentArmed ? "Granting access applies on your Mac immediately." :
+      "Your answer goes straight to the prompt on your Mac.";
+  }
+  function answerConsent(name, grant, prompt) {
+    if (consentSending) return;
+    if (grant && consentArmed !== name) {
+      consentArmed = name; consentKey = "";
+      consentTimer = setTimeout(function () { consentDisarm(); consentKey = ""; renderConsent(prompt, true); }, 4000);
+      renderConsent(prompt, true);
+      return;
+    }
+    consentDisarm(); consentSending = true; consentKey = ""; renderConsent(prompt, true);
+    fetch("/consent", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", redirect: "error",
+      body: JSON.stringify({ button: name, confirm: grant }), signal: AbortSignal.timeout(20000) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        say(res.ok ? (res.d.still_open ? "Sent, but the prompt is still open. Check the Mac."
+                                            : (grant ? "Allowed on your Mac." : "Refused on your Mac."))
+          : "Not answered: " + (res.d.error || "the Mac did not accept it") + ".");
+      })
+      .catch(function () { say("Not answered: connection problem. Check the Mac."); })
+      .finally(function () { consentSending = false; consentKey = ""; pollConsent(); });
+  }
+
+  var consentBusy = false;
+  function pollConsent() {
+    if (stopped || consentBusy) return;
+    consentBusy = true;
+    fetch("consent?t=" + Date.now(), { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(5000) })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (d) { if (d && d.ok) renderConsent(d.consent, d.available); })
+      .catch(function () {}).finally(function () { consentBusy = false; });
+  }
+
+  /* ---- end the session ------------------------------------------------- */
+  //
+  // Handback leaves the view open. Ending requires a separate, confirmed action.
+  var endBtn = $("endBtn");
+  var endArmed = false, endTimer = null;
+  function disarmEnd() {
+    clearTimeout(endTimer);
+    endArmed = false;
+    endBtn.classList.remove("confirm");
+    endBtn.setAttribute("aria-label", "End session");
+    renderOwner();
+  }
+  endBtn.addEventListener("click", function () {
+    if (endBtn.disabled) return;
+    if (!endArmed) {
+      // Two-step: an accidental tap must not kill the session.
+      endArmed = true;
+      endBtn.classList.add("confirm");
+      endBtn.setAttribute("aria-label", "Confirm end session");
+      modeNote.textContent = "Tap again to end. Ending stops remote viewing and control.";
+      endTimer = setTimeout(disarmEnd, 4000);
+      return;
+    }
+    clearTimeout(endTimer);
+    endArmed = false;
+    endBtn.classList.remove("confirm");
+    endBtn.setAttribute("aria-label", "End session");
+    ending = true; controlApplied = ++controlPollSeq;
+    discardInput(); renderOwner();
+    post("/control", { action: "end_session" })
+      .then(function () {
+        stopPolling();
+        document.body.className = "";
+        document.body.innerHTML = '<main class="ended"><h1>Session ended</h1>' +
+          '<p>End request accepted. The Mac is shutting down remote access. You can close this tab.</p></main>';
+      })
+      .catch(function () {
+        ending = false;
+        say("End not confirmed. Check the session before trying again. Nothing will be resent.");
+        setControl({}); pollControl();
+      });
+  });
+
+  /* ---- control state: who owns the desktop right now ------------------- */
+  var controlPollSeq = 0, controlApplied = 0;
+  function stopPolling() {
+    stopped = true; clearTimeout(frameTimer); pollTimers.forEach(clearInterval);
+    clearTimeout(endTimer);
+    discardInput(); setControl({});
+    closeSheet(); dropSharp();
+    var old = img.getAttribute("src");
+    img.removeAttribute("src");
+    if (old && old.indexOf("blob:") === 0) URL.revokeObjectURL(old);
+    cursorPos = null; cursorEl.hidden = true;
+    consentBox.classList.remove("show");
+  }
+  function expireSession() {
+    if (stopped) return;
+    stopPolling();
+    dot.className = "err"; meta.textContent = "Expired";
+    banner.textContent = "Session expired. Ask for a current private link to reconnect.";
+    banner.classList.add("show");
+  }
+  function canDrive() {
+    var state = phoneState(control);
+    return !stopped && !changingOwner && !ending && !feedLost && !localPrompt &&
+      (state === "human" || state === "awaiting") && (control.mode === "human" || control.mode === "awaiting_human");
+  }
+
+  // The richer snapshot can restrict the old mode, never grant authority on its own.
+  function phoneState(c) {
+    var s = c.supervision || c;
+    if (s.phase === "DONE") return "done";
+    if (s.phase === "PAUSED") return "paused";
+    if (!c.mode) return "unknown";
+    if (s.phase === "WAITING_FOR_USER") return s.handoff ? "awaiting" : "review";
+    if (s.phase === "USER_DRIVING" && c.mode === "agent" ||
+        s.phase === "AGENT_DRIVING" && c.mode !== "agent") return "unknown";
+    if (s.phase && s.phase !== "AGENT_DRIVING" && s.phase !== "USER_DRIVING") return "unknown";
+    return c.mode === "awaiting_human" ? "awaiting" : c.mode;
+  }
+
+  function discardInput() {
+    if (endArmed) disarmEnd();
+    manualTarget = false;
+    askInput.value = pasteInput.value = "";
+    keyQueue = [];
+    activeMods = []; syncMods();
+    pointers = {}; pointerCount = 0; multiTouch = false; pinch = null; cancelTouch();
+    // An old click acknowledgment must not validate a newer selection.
+    ++selectionEpoch;
+  }
+
+  function showComposer(ask) {
+    askForm.hidden = !ask || manualTarget;
+    useForm.hidden = !ask || !manualTarget;
+  }
+  useForm.addEventListener("click", function () {
+    manualTarget = false;
+    showComposer(true); askInput.focus();
+  });
+
+  var couldDrive = false;
+  function renderOwner() {
+    var m = control.mode, s = control.supervision || control, handoff = s.handoff || {};
+    var enabled = canDrive(), state = changingOwner || ending || stopped ? "unknown" : phoneState(control);
+    var ask = state === "awaiting" || (state === "human" && !!s.handoff);
+    var driving = !!m && m !== "agent" && (state === "human" || state === "awaiting");
+    document.querySelectorAll("#keyrow button,#modrow button,#kbin,#kbBtn,#pasteBtn,#askForm input,#askForm button,#sheet [data-panel=paste] input,#sheet [data-panel=paste] button").forEach(function (el) {
+      el.disabled = !enabled;
+    });
+    if (!enabled && sheet.dataset.open === "paste") closeSheet();
+    showComposer(ask);
+    askBox.classList.toggle("show", ask);
+    askReason.textContent = ask ? (handoff.reason || "") : "";
+    askPrompt.textContent = ask ? (handoff.user_instruction || handoff.instruction || control.prompt || "Complete the requested step on the Mac.") : "";
+    askInput.type = control.secure === false ? "text" : "password";
+    $("askNote").textContent = control.secure === false ? "Visible on this phone. Verify the focused field on the Mac." : "Masked on this phone. Verify the focused field on the Mac.";
+    dock.dataset.state = document.body.dataset.state = state;
+    document.body.dataset.drive = driving ? "1" : "";
+    var details = {
+      agent:[s.phase ? "Agent working" : "Watching", "Hermes has control", "Watching live."],
+      awaiting:["Needs you", m === "agent" ? "Hermes needs your help" : "You have control", "Finish the step, then return control."],
+      human:["Your turn", "You have control", "Tap to click · pinch to zoom"],
+      review:["Review", "Review on the Mac", "Model actions can only be approved on the Mac."],
+      paused:["Paused", "Handed back", "Hermes can continue. Say “continue” in Telegram."],
+      done:["Done", "Task ended", "End the session when you’re finished."],
+      unknown:[stopped ? "Closed" : "Checking", stopped ? "This panel is closed" : ending ? "Ending session…" : changingOwner ? "Checking who has control…" :
+        ownerLost ? "Owner unknown. Check your connection." : "Owner not confirmed", ""]
+    }[state];
+    var step = state === "unknown" ? "" : s.step || (s.checking && state === "agent" && "Checking the screen…") || (state === "done" && s.summary) || details[2];
+    // agent_paused reports whether the Telegram agent's own desktop lease is
+    // fenced while you drive (null when no agent bridge is configured).
+    notice.hidden = !(driving && control.agent_paused === false);
+    if (state === "human" && control.agent_paused === true && !s.step) step = "Hermes is paused · tap to click · pinch to zoom";
+    if (driving && localPrompt) {
+      details[1] = "Mac prompt blocks taps";
+      step = "Desktop taps are paused until the macOS prompt closes. Answer it above — Refuse to withhold access.";
+    }
+    if (!endArmed) modeNote.textContent = !driving ? "" :
+      s.phase ? "Returning control lets the local model on your Mac see privacy-checked screenshots. Your view stays open."
+              : "Returning control keeps the view open.";
+    if (modePill.textContent !== details[0]) modePill.textContent = details[0];
+    if (modeText.textContent !== details[1]) modeText.textContent = details[1];
+    if (stepText.textContent !== step) {stepText.textContent = step; stepText.title = step;}
+    modeBtn.hidden = !(state === "unknown" || state === "agent" || state === "review" || state === "paused" || state === "done" || m === "agent" && state === "awaiting");
+    pauseBtn.hidden = !(state === "agent" && s.phase === "AGENT_DRIVING" && Array.isArray(s.capabilities) && s.capabilities.includes("pause"));
+    doneBtn.hidden = pasteBtn.hidden = kbBtn.hidden = !driving;
+    endBtn.disabled = stopped || !m || changingOwner || ending;
+    modeBtn.disabled = modeBtn.hidden || state === "unknown" || endBtn.disabled || feedLost;
+    pauseBtn.disabled = pauseBtn.hidden || endBtn.disabled;
+    doneBtn.disabled = doneBtn.hidden || endBtn.disabled || feedLost || localPrompt;
+    if (lastConsent) renderConsent(lastConsent, true);  // buttons follow who has control
+    // The first tap after taking control should already know where the Mac's text fields are.
+    if (enabled && !couldDrive) kbPollFields();
+    couldDrive = enabled;
+  }
+
+  function setControl(c) {
+    var old = control.supervision || control, next = c.supervision || c;
+    if (phoneState(control) !== phoneState(c) || old.epoch !== next.epoch ||
+        (old.handoff || {}).user_instruction !== (next.handoff || {}).user_instruction ||
+        (old.handoff || {}).reason !== (next.handoff || {}).reason || control.mode !== c.mode || control.resume_token !== c.resume_token ||
+        control.prompt !== c.prompt || control.secure !== c.secure) discardInput();
+    control = c;
+    renderOwner();
+  }
+
+  function pollControl() {
+    if (stopped || changingOwner || ending) return;
+    var seq = ++controlPollSeq;
+    return fetch("control?t=" + Date.now(), { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(5000) })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (d) {
+        if (!d || d.ok === false || !d.control || !["human", "agent", "awaiting_human"].includes(d.control.mode)) throw new Error("Unknown owner");
+        if (stopped || seq <= controlApplied) return;
+        controlApplied = seq; ownerLost = false;
+        setControl(d.control);
+      }).catch(function (e) {
+        if (stopped || seq <= controlApplied) return;
+        if (e.message === "401") { expireSession(); return; }
+        controlApplied = seq; ownerLost = true;
+        setControl({});
+      });
+  }
+
+  function changeOwner(payload) {
+    changingOwner = true;
+    controlApplied = ++controlPollSeq;
+    discardInput(); renderOwner();
+    post("/control", payload).catch(function () {}).finally(function () {
+      changingOwner = false;
+      setControl({});
+      pollControl(); // Read current state, never repeat the ownership change.
+    });
+  }
+
+  modeBtn.addEventListener("click", function () {
+    if (!modeBtn.disabled) changeOwner({action:"take_over"});
+  });
+  pauseBtn.addEventListener("click", function () {
+    if (!pauseBtn.disabled) changeOwner({action:"pause"});
+  });
+  doneBtn.addEventListener("click", function () {
+    if (!doneBtn.disabled && (control.mode === "awaiting_human" || control.mode === "human")) {
+      changeOwner({action:"hand_back", resume_token:control.resume_token || ""});
+    }
+  });
+
+  /* ---- the Secure Form ------------------------------------------------ */
+  function sendSecret() {
+    var v = askInput.value;
+    if (!v) return;
+    askInput.value = "";
+    // Straight to the Mac. Never logged, never stored, never reaches the agent.
+    post("/input", { action: "type", scope: "desktop", text: v, secure: true })
+      .catch(function () {});
+  }
+  askSend.addEventListener("click", sendSecret);
+  askInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); sendSecret(); }
+  });
+
+  /* ---- touch marks ---------------------------------------------------- */
+  // Instant, local acknowledgment: the Mac's own answer arrives a frame later.
+  function markAt(cls, clientX, clientY) {
+    var r = stage.getBoundingClientRect(), el = document.createElement("div");
+    el.className = cls;
+    el.style.left = (clientX - r.left) + "px"; el.style.top = (clientY - r.top) + "px";
+    marks.appendChild(el);
+    return el;
+  }
+  function ripple(clientX, clientY, alt) {
+    var el = markAt("ripple" + (alt ? " alt" : ""), clientX, clientY);
+    el.addEventListener("animationend", function () { el.remove(); });
+    setTimeout(function () { el.remove(); }, 700);
+  }
+  function clearMarks() {
+    marks.querySelectorAll(".hold,.dragline").forEach(function (el) { el.remove(); });
+  }
+  function dragLine(x0, y0, x1, y1) {
+    var el = marks.querySelector(".dragline") || markAt("dragline", x0, y0);
+    el.style.width = Math.hypot(x1 - x0, y1 - y0) + "px";
+    el.style.transform = "rotate(" + Math.atan2(y1 - y0, x1 - x0) + "rad)";
+  }
+
+  /* ---- gestures ------------------------------------------------------- */
+  //
+  //   pinch              zoom, and travel with both fingers
+  //   drag               move the view when zoomed; where the view cannot
+  //                      move that way, scroll the Mac instead
+  //   tap                click            double-tap   double-click
+  //   touch and hold     right-click      hold + drag  drag on the Mac
+  //
+  // All of it runs on Pointer Events, tracked per pointerId so a two-finger
+  // pinch is one gesture instead of two competing drags. Touch Events are
+  // handled separately ONLY to stop the browser's own pinch-zoom of the page.
+  var pointers = {};            // pointerId -> {x, y}
+  var pointerCount = 0;
+  var multiTouch = false;       // any gesture that used 2+ fingers
+  var pinch = null;             // {dist, zoom, anchor, scaling, queued}
+  var touch = null;             // the one-finger gesture: tap | pan | scroll | drag | none
+  var lastTap = null, momentum = 0, scrollBusy = false, scrolling = null;
+  var HOLD_MS = 500, DOUBLE_MS = 320;
+  // One wheel notch moves a Mac page about 10pt (measured against the real driver). A notch is
+  // therefore worth 10pt of finger travel at the current scale, so the page keeps pace with the
+  // finger at any zoom. A request carries at most about a second's worth of notches.
+  var NOTCH_PT = 10, MAX_NOTCHES = 30;
+  function notchPx() { return Math.max(2, NOTCH_PT * viewScale()); }
+
+  function gesturing() { return !!(pinch || momentum || (touch && touch.mode === "pan")); }
+  function settle() { requestFrame(); }   // the view came to rest: fetch sharp pixels for it
+  function stopMomentum() { if (momentum) { cancelAnimationFrame(momentum); momentum = 0; } }
+  function cancelTouch() {
+    if (touch) clearTimeout(touch.timer);
+    touch = null;
+    clearMarks();
+  }
+  function newTouch(id, x, y, type) {
+    return { id: id, x0: x, y0: y, x: x, y: y, type: type || "mouse", slop: type === "touch" ? 10 : 4,
+             start: toScreen(x, y), mode: "tap", held: false, timer: 0,
+             raw: null, vx: 0, vy: 0, vt: 0, axis: "y", acc: 0, sent: false, done: false, dead: false };
+  }
+
+  function beginPinch() {
+    var ids = Object.keys(pointers);
+    if (ids.length < 2) return;
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    var dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (dist < 12) return;
+    // The screen point under the fingers stays under the fingers.
+    pinch = { dist: dist, zoom: zoom, anchor: screenAt((a.x + b.x) / 2, (a.y + b.y) / 2), scaling: false, queued: false };
+  }
+
+  function updatePinch() {
+    if (!pinch) return;
+    var ids = Object.keys(pointers);
+    if (ids.length < 2) return;
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    var dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (dist < 12 || !pinch.dist) return;
+    // Sliding two fingers always wobbles their spacing a little. Travel
+    // follows at once; scale starts, without a jump, on a deliberate pinch.
+    var slack = Math.max(6, pinch.dist * 0.06);
+    if (!pinch.scaling && Math.abs(dist - pinch.dist) > slack) { pinch.scaling = true; pinch.dist += dist > pinch.dist ? slack : -slack; }
+    var raw = pinch.zoom * (pinch.scaling ? dist / pinch.dist : 1);
+    zoom = raw < 1 ? Math.max(0.6, 1 - (1 - raw) * 0.5) : raw > MAX_ZOOM ? MAX_ZOOM + (raw - MAX_ZOOM) * 0.25 : raw;
+    var r = stage.getBoundingClientRect(), k = viewScale(), vs = viewSize();
+    viewCx = rubber(pinch.anchor.x - ((a.x + b.x) / 2 - r.left - r.width / 2) / k, vs.w, screenW);
+    viewCy = rubber(pinch.anchor.y - ((a.y + b.y) / 2 - r.top - r.height / 2) / k, vs.h, screenH);
+    applyView(false);
+  }
+
+  function endPinch() {
+    pinch = null;
+    var over = zoom < 1 || zoom > MAX_ZOOM;
+    zoom = Math.max(1, Math.min(MAX_ZOOM, zoom));
+    var cx = viewCx, cy = viewCy;
+    clampView();
+    applyView(over || cx !== viewCx || cy !== viewCy);
+  }
+
+  function chooseMode(t, dx, dy) {
+    if (t.held) return canDrive() && t.start ? "drag" : "none";
+    var k = viewScale(), vs = viewSize();
+    var movesX = Math.abs(clampAxis(viewCx - dx / k, vs.w, screenW) - viewCx) > 0.01;
+    var movesY = Math.abs(clampAxis(viewCy - dy / k, vs.h, screenH) - viewCy) > 0.01;
+    var horizontal = Math.abs(dx) > Math.abs(dy);
+    if (horizontal ? movesX : movesY) return "pan";
+    if (canDrive() && t.start && haveCapture()) {
+      if (t.type !== "touch") return "drag";
+      t.axis = horizontal ? "x" : "y";
+      return "scroll";
+    }
+    return movesX || movesY || zoom > 1.02 ? "pan" : "none";
+  }
+
+  function pumpScroll(t) {
+    // Wheel notches, sent one request at a time; travel made meanwhile is carried over.
+    scrolling = t;
+    if (scrollBusy) return;
+    var unit = notchPx(), n = Math.min(MAX_NOTCHES, Math.floor(Math.abs(t.acc) / unit));
+    if (!n || t.dead || !canDrive() || !haveCapture()) {
+      if (t.done || t.dead) scrollHint.hidden = true;
+      return;
+    }
+    var sign = t.acc < 0 ? -1 : 1, at = toFrame(t.start);
+    // After the finger lifts, what is owed is sent once; the page does not trail on.
+    t.acc = t.done ? 0 : t.acc - sign * n * unit;
+    t.sent = true;
+    // Content follows the finger: dragging up reveals what is below.
+    var dir = t.axis === "y" ? (sign < 0 ? "down" : "up") : (sign < 0 ? "right" : "left");
+    scrollHint.textContent = { up: "↑", down: "↓", left: "←", right: "→" }[dir] + " Scrolling";
+    scrollHint.hidden = false;
+    scrollBusy = true;
+    post("/input", { action: "scroll", scope: "desktop", x: at.x, y: at.y, direction: dir, amount: n, capture_id: captureId })
+      .catch(function () { t.dead = true; })
+      .finally(function () { scrollBusy = false; pumpScroll(scrolling); });
+  }
+
+  function fling(vx, vy) {
+    // Momentum after a pan, in CSS px per ms; stops at the edges.
+    var last = performance.now();
+    function step(now) {
+      var dt = Math.max(1, Math.min(34, now - last)), k = viewScale();
+      last = now;
+      var cx = viewCx, cy = viewCy;
+      viewCx -= vx * dt / k; viewCy -= vy * dt / k;
+      clampView();
+      if (Math.abs(viewCx - cx) < 1e-6) vx = 0;
+      if (Math.abs(viewCy - cy) < 1e-6) vy = 0;
+      var decay = Math.pow(0.996, dt);
+      vx *= decay; vy *= decay;
+      applyView(false);
+      if (Math.hypot(vx, vy) < 0.03) { momentum = 0; settle(); return; }
+      momentum = requestAnimationFrame(step);
+    }
+    momentum = requestAnimationFrame(step);
+  }
+
+  // Keys held for pointer actions. ⌘-tap adds an item to a selection and ⇧-tap
+  // extends it, so unlike a key press a tap does not release them: they stay held
+  // until the key is tapped again, a key is pressed, control changes hands, or
+  // nothing has been tapped for a while (a forgotten ⌘ must not surprise a later tap).
+  var MOD_HOLD_MS = 30000, modTimer = 0;
+  function holdMods() {
+    clearTimeout(modTimer); modTimer = 0;
+    if (activeMods.length) modTimer = setTimeout(function () { modTimer = 0; activeMods = []; syncMods(); }, MOD_HOLD_MS);
+  }
+  function withHeld(p) {
+    if (activeMods.length) { p.modifier = activeMods.slice(); holdMods(); }
+    return p;
+  }
+
+  function clickAt(s, extra) {
+    // Fast path: pixels in the capture the driver already holds. Otherwise a
+    // screen point, which the Mac resolves against a fresh capture.
+    var at = haveCapture() ? toFrame(s) : null;
+    var p = at ? { action: "click", scope: "desktop", x: at.x, y: at.y, capture_id: captureId }
+               : { action: "click_at", scope: "desktop", x: Math.round(s.x * 10) / 10, y: Math.round(s.y * 10) / 10 };
+    for (var key in extra || {}) p[key] = extra[key];
+    return post("/input", withHeld(p));
+  }
+
+  function finishTap(t) {
+    var now = Date.now();
+    var twice = !!lastTap && now - lastTap.t < DOUBLE_MS && Math.hypot(t.x0 - lastTap.x, t.y0 - lastTap.y) < 28;
+    lastTap = twice || t.held ? null : { t: now, x: t.x0, y: t.y0 };
+    if (!canDrive()) {
+      // Watching: a double-tap zooms. A single tap is never dropped silently.
+      if (twice && !feedLost && !stopped) { say(""); zoomTo(zoom > 1.05 ? 1 : 2.5, t.x0, t.y0); return; }
+      say(localPrompt ? "Tap not sent: macOS is asking. Use the answer above — Refuse withholds access." :
+        feedLost ? "Tap not sent: the screen feed is reconnecting." :
+        (changingOwner || ending) ? "Tap not sent: control is changing." : "Tap not sent: take control first.");
+      return;
+    }
+    var s = t.start;
+    if (!s) { say("Tap outside the Mac screen image."); return; }
+    // iOS only raises a keyboard from inside the gesture, so this cannot wait for the click.
+    var field = kbFieldAt(s.x, s.y);
+    if (field) kbRaise(field.secure);
+    else if (t.type !== "touch") kbInput.focus();
+    ripple(t.x0, t.y0, t.held);
+    clickAt(s, t.held ? { button: "right" } : twice ? { count: 2 } : null).catch(function () {});
+  }
+
+  stage.addEventListener("pointerdown", function (e) {
+    if (stopped || feedLost || e.target.closest("#zfit,#banner")) return;
+    if (e.pointerType === "mouse" && e.button) return;
+    e.preventDefault();
+    stopMomentum();
+    if (e.isPrimary) {
+      // A primary pointer means no other finger is on the glass. Any finger
+      // still tracked lost its pointerup/pointercancel (iOS can drop one
+      // mid-pinch). Left in place, it made every later one-finger tap count
+      // as a second finger -> treated as a pinch -> never clicked.
+      pointers = {}; pointerCount = 0; multiTouch = false; pinch = null;
+    }
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    pointerCount = Object.keys(pointers).length;
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+
+    if (pointerCount >= 2) {
+      // Two fingers on the glass: never a click, whatever the geometry.
+      multiTouch = true;
+      cancelTouch();
+      beginPinch();
+      return;
+    }
+    var t = touch = newTouch(e.pointerId, e.clientX, e.clientY, e.pointerType);
+    if (canDrive() && t.start) t.timer = setTimeout(function () {
+      if (touch !== t || t.mode !== "tap") return;
+      t.held = true;
+      markAt("hold", t.x0, t.y0);
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
+    }, HOLD_MS);
+  });
+
+  stage.addEventListener("pointermove", function (e) {
+    var p = pointers[e.pointerId];
+    if (!p) return;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pinch) {
+      // Pointer moves arrive one finger at a time. Sample the pair together,
+      // not the transient distance between one new and one old position.
+      var pair = pinch;
+      if (!pair.queued) {
+        pair.queued = true;
+        requestAnimationFrame(function () {
+          if (pinch !== pair || !pair.queued) return;
+          pair.queued = false; updatePinch();
+        });
+      }
+      return;
+    }
+    var t = touch;
+    if (!t || t.id !== e.pointerId) return;
+    if (t.mode === "tap") {
+      var ox = e.clientX - t.x0, oy = e.clientY - t.y0;
+      if (Math.hypot(ox, oy) <= t.slop) return;
+      clearTimeout(t.timer);
+      t.mode = chooseMode(t, ox, oy);
+      if (t.mode === "pan") { t.raw = { x: viewCx, y: viewCy }; t.vt = performance.now(); }
+      t.x = e.clientX; t.y = e.clientY;   // start from here: no jump across the slop
+      if (t.mode !== "drag") clearMarks();
+      return;
+    }
+    var dx = e.clientX - t.x, dy = e.clientY - t.y;
+    t.x = e.clientX; t.y = e.clientY;
+    if (t.mode === "pan") {
+      var k = viewScale(), vs = viewSize(), now = performance.now(), dt = Math.max(1, now - t.vt);
+      t.raw.x -= dx / k; t.raw.y -= dy / k;
+      viewCx = rubber(t.raw.x, vs.w, screenW); viewCy = rubber(t.raw.y, vs.h, screenH);
+      t.vx = 0.7 * dx / dt + 0.3 * t.vx; t.vy = 0.7 * dy / dt + 0.3 * t.vy; t.vt = now;
+      applyView(false);
+    } else if (t.mode === "scroll") {
+      t.acc += t.axis === "y" ? dy : dx;
+      pumpScroll(t);
+    } else if (t.mode === "drag") {
+      dragLine(t.x0, t.y0, e.clientX, e.clientY);
+    }
+  });
+
+  function endPointer(e) {
+    if (!pointers[e.pointerId]) return;
+    var wasPinching = !!pinch;
+    if (pinch && pinch.queued) { pinch.queued = false; updatePinch(); }
+    delete pointers[e.pointerId];
+    pointerCount = Object.keys(pointers).length;
+    try { stage.releasePointerCapture(e.pointerId); } catch (err) {}
+
+    if (wasPinching || multiTouch) {
+      // Lifting one finger ends the pinch; lifting the last one ends the
+      // gesture. Neither is a click.
+      if (pinch && pointerCount < 2) endPinch();
+      cancelTouch();
+      if (pointerCount === 1) {
+        // One finger still down: it keeps moving the view without lifting.
+        var id = Object.keys(pointers)[0], rest = pointers[id];
+        touch = newTouch(id, rest.x, rest.y, "touch");
+        touch.mode = "pan"; touch.raw = { x: viewCx, y: viewCy }; touch.vt = performance.now();
+      } else {
+        multiTouch = false;
+        settle();
+      }
+      return;
+    }
+    var t = touch;
+    if (!t || t.id !== e.pointerId) return;
+    touch = null;
+    clearTimeout(t.timer);
+    if (t.mode === "tap" && Math.hypot(e.clientX - t.x0, e.clientY - t.y0) > t.slop) t.mode = "none";
+    if (t.mode === "pan") {
+      var cx = viewCx, cy = viewCy;
+      clampView();
+      var sprung = cx !== viewCx || cy !== viewCy;
+      if (!sprung && performance.now() - t.vt < 90 && Math.hypot(t.vx, t.vy) > 0.25) { fling(t.vx, t.vy); return; }
+      applyView(sprung); settle();
+    } else if (t.mode === "scroll") {
+      // A short flick still scrolls one notch.
+      t.done = true;
+      var one = notchPx();
+      if (!t.sent && Math.abs(t.acc) < one && Math.abs(t.acc) > one / 3) t.acc = t.acc < 0 ? -one : one;
+      pumpScroll(t);
+    } else if (t.mode === "drag") {
+      clearMarks();
+      var to = toScreen(e.clientX, e.clientY, true);
+      if (!canDrive() || !t.start) return;
+      if (!haveCapture()) { say("Drag not sent: waiting for a live frame."); return; }
+      var a = toFrame(t.start), b = toFrame(to);
+      ripple(e.clientX, e.clientY, true);
+      post("/input", withHeld({ action: "drag", scope: "desktop", from_x: a.x, from_y: a.y, to_x: b.x, to_y: b.y,
+                                capture_id: captureId, duration_ms: 400 })).catch(function () {});
+    } else if (t.mode === "tap") {
+      clearMarks();
+      finishTap(t);
+    } else {
+      clearMarks();
+    }
+  }
+
+  stage.addEventListener("pointerup", endPointer);
+  // If the browser silently drops capture, stop tracking that finger.
+  stage.addEventListener("lostpointercapture", function (e) {
+    if (!pointers[e.pointerId] || e.buttons) return;
+    setTimeout(function () {
+      if (!pointers[e.pointerId]) return;
+      delete pointers[e.pointerId];
+      pointerCount = Object.keys(pointers).length;
+      if (pointerCount < 2 && pinch) endPinch();
+      if (pointerCount === 0) { multiTouch = false; cancelTouch(); }
+    }, 0);
+  });
+  stage.addEventListener("pointercancel", function (e) {
+    if (!pointers[e.pointerId]) return;
+    delete pointers[e.pointerId];
+    pointerCount = Object.keys(pointers).length;
+    if (pointerCount < 2 && pinch) endPinch();
+    if (pointerCount === 0) multiTouch = false;
+    var panning = touch && touch.mode === "pan";
+    cancelTouch();
+    if (panning) { clampView(); applyView(true); settle(); }
+  });
+
+  /* ---- stop the browser's own pinch-zoom of the page ------------------- */
+  // The page must not zoom; only our viewport may.
+  stage.addEventListener("touchmove", function (e) {
+    if (e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+  stage.addEventListener("touchstart", function (e) {
+    if (e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+  stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  // Mouse and trackpad: ctrl/⌘ + wheel zooms; otherwise the wheel moves a
+  // zoomed view when watching, or scrolls the Mac when driving.
+  var wheelAcc = 0, wheelBusy = false;
+  stage.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    if (stopped || feedLost) return;
+    if (e.ctrlKey || e.metaKey) {
+      zoom = Math.max(1, Math.min(MAX_ZOOM, zoom));
+      var s = screenAt(e.clientX, e.clientY), r = stage.getBoundingClientRect();
+      zoom = Math.max(1, Math.min(MAX_ZOOM, zoom * Math.exp(-e.deltaY * 0.012)));
+      var k = viewScale();
+      viewCx = s.x - (e.clientX - r.left - r.width / 2) / k;
+      viewCy = s.y - (e.clientY - r.top - r.height / 2) / k;
+      clampView(); applyView(false); settle();
+      return;
+    }
+    var at = toScreen(e.clientX, e.clientY);
+    if (canDrive() && at && haveCapture()) {
+      wheelAcc += e.deltaY;
+      var per = notchPx();
+      wheelAcc = Math.max(-2 * MAX_NOTCHES * per, Math.min(2 * MAX_NOTCHES * per, wheelAcc));   // never trail on for long
+      if (wheelBusy || Math.abs(wheelAcc) < per) return;
+      var n = Math.min(MAX_NOTCHES, Math.floor(Math.abs(wheelAcc) / per)), f = toFrame(at), down = wheelAcc > 0;
+      wheelAcc -= (down ? 1 : -1) * n * per; wheelBusy = true;
+      post("/input", { action: "scroll", scope: "desktop", x: f.x, y: f.y, direction: down ? "down" : "up", amount: n, capture_id: captureId })
+        .catch(function () {}).finally(function () { wheelBusy = false; });
+    } else if (zoom > 1.02) {
+      var kk = viewScale();
+      viewCx += e.deltaX / kk; viewCy += e.deltaY / kk;
+      clampView(); applyView(false); settle();
+    }
+  }, { passive: false });
+
+  /* ---- zoom controls -------------------------------------------------- */
+  $("zin").addEventListener("click", function () { setZoom(zoom * 1.5); });
+  $("zout").addEventListener("click", function () { setZoom(zoom / 1.5); });
+  zfit.addEventListener("click", function () { setZoom(1); });
+
+  /* ---- phone keyboard ------------------------------------------------- */
+  //
+  // The live view is an image: tapping it focuses nothing in the page, so
+  // iOS never raises a keyboard. The panel therefore keeps a real, invisible
+  // <input> (the carrier) and focuses it inside the tap gesture.
+  //
+  // iOS ignores focus() that happens outside a user gesture (WebKit 195884),
+  // so the focus call MUST be synchronous with the pointerup event — it
+  // cannot wait for a network round trip.
+  //
+  // Each key goes straight to the field focused on the Mac. Nothing typed is
+  // shown, stored or drafted on the phone: the Mac's own field is the echo.
+  // The carrier is a password field so iOS uses its plain keyboard — no
+  // autocorrect, no predictions, no dictation rewriting what was typed.
+  var kbFields = [];             // Mac text-field rects, screen points
+  var kbFieldsAt = 0;
+  var SENTINEL = "​";       // keeps the field non-empty so Backspace is reported
+  var keyQueue = [], keyBusy = false;
+
+  function kbRaise() {
+    if (!askForm.hidden) {manualTarget = true; showComposer(true);}
+    kbInput.focus();
+  }
+  function resetCarrier() {
+    kbInput.value = SENTINEL;
+    try { kbInput.setSelectionRange(1, 1); } catch (e) {}
+  }
+
+  // Keys and text are delivered in the order typed, one request at a time.
+  function queueKey(op) {
+    if (!canDrive()) return;
+    var last = keyQueue[keyQueue.length - 1];
+    if (op.text !== undefined && last && last.text !== undefined) last.text += op.text;
+    else if (keyQueue.length < 48) keyQueue.push(op);
+    pumpKeys();
+  }
+  function pumpKeys() {
+    // Never ahead of a tap that is still landing: the keys are for its target.
+    if (keyBusy || selecting || !keyQueue.length) return;
+    var op = keyQueue.shift();
+    var payload = op.text !== undefined ? { action: "type_into_focused", scope: "desktop", text: op.text, secure: true }
+                                        : { action: "key", scope: "desktop", key: op.key };
+    if (op.modifiers && op.modifiers.length) payload.modifiers = op.modifiers;
+    keyBusy = true;
+    post("/input", payload)
+      .catch(function () { keyQueue = []; })   // nothing typed after an unconfirmed key is sent, or resent
+      .finally(function () { keyBusy = false; pumpKeys(); });
+  }
+  function pressKey(key) {
+    var op = { key: key };
+    if (activeMods.length) {
+      op.modifiers = activeMods.slice();
+      activeMods = []; syncMods(); // One gesture, even when its acknowledgment is lost.
+    }
+    queueKey(op);
+  }
+  function typeText(text) {
+    if (!text) return;
+    if (activeMods.length && text.length === 1) pressKey(text.toLowerCase());   // ⌘ then c  ->  ⌘C
+    else queueKey({ text: text });
+  }
+
+  kbInput.addEventListener("input", function () {
+    var v = kbInput.value;
+    if (v === SENTINEL) return;
+    resetCarrier();
+    if (!v) { pressKey("delete"); return; }
+    typeText(v.split(SENTINEL).join(""));
+  });
+  var KEYS = { Enter: "return", Backspace: "delete", Tab: "tab", Escape: "escape",
+               ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+  kbInput.addEventListener("keydown", function (e) {
+    if (e.isComposing) return;
+    if (KEYS[e.key]) { e.preventDefault(); pressKey(KEYS[e.key]); return; }
+    // Hardware keyboard shortcuts. ⌘V is left alone: it pastes this device's clipboard.
+    if ((e.metaKey || e.ctrlKey) && e.key && e.key.length === 1 && e.key.toLowerCase() !== "v") {
+      e.preventDefault();
+      queueKey({ key: e.key.toLowerCase(), modifiers: [e.metaKey ? "cmd" : "ctrl"].concat(e.shiftKey ? ["shift"] : [], e.altKey ? ["alt"] : []) });
+    }
+  });
+  kbInput.addEventListener("focus", function () { resetCarrier(); document.body.classList.add("kb"); });
+  kbInput.addEventListener("blur", function () { document.body.classList.remove("kb"); });
+  kbBtn.addEventListener("click", function () { if (!kbBtn.disabled) kbInput.focus(); });
+  $("kbHide").addEventListener("click", function () { kbInput.blur(); });
+  // Tapping a key must not take focus from the carrier, or the keyboard drops.
+  dock.addEventListener("mousedown", function (e) {
+    if (document.activeElement === kbInput && e.target.closest("button")) e.preventDefault();
+  });
+
+  // Is a Mac text field under this screen point?
+  function kbFieldAt(sx, sy) {
+    var age = Date.now() - kbFieldsAt;
+    if (age < 0 || age > 3000) return null;
+    for (var i = 0; i < kbFields.length; i++) {
+      var f = kbFields[i];
+      if (sx >= f.x && sx <= f.x + f.w && sy >= f.y && sy <= f.y + f.h) {
+        return f;
+      }
+    }
+    return null;
+  }
+
+  // Refresh the Mac's text-field rects. Only needed while driving: they
+  // decide whether a tap raises the keyboard.
+  // One read at a time: the Mac walks an accessibility tree for each, and on a busy
+  // Mac that takes longer than the poll period. Overlapping reads only queue up.
+  var fieldPollSeq = 0, fieldApplied = 0, fieldPolling = false;
+  function kbPollFields() {
+    if (fieldPolling || !canDrive() || document.hidden) return Promise.resolve();
+    fieldPolling = true;
+    var seq = ++fieldPollSeq, started = Date.now();
+    return fetch("fields?t=" + started, { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(5000) })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (d) {
+        if (seq <= fieldApplied) return;
+        fieldApplied = seq;
+        kbFields = d && Array.isArray(d.fields) ? d.fields : [];
+        // The Mac may answer from a walk that began before this request did.
+        var age = Number(d && d.age_ms);
+        kbFieldsAt = age > 0 && age < 60000 ? Math.min(started, Date.now() - age) : started;
+      })
+      .catch(function () { if (seq > fieldApplied) { fieldApplied = seq; kbFields = []; } })
+      .finally(function () { fieldPolling = false; });
+  }
+
+  /* ---- keys ----------------------------------------------------------- */
+  document.querySelectorAll("[data-key]").forEach(function (b) {
+    b.addEventListener("click", function () { pressKey(b.getAttribute("data-key")); });
+  });
+  // The key row (with the phone keyboard) and the tap row (without it) are the same keys.
+  var MOD_GLYPH = { cmd: "⌘", shift: "⇧", alt: "⌥", ctrl: "⌃" }, modHint = $("modHint");
+  function modOf(b) { return b.getAttribute("data-mod") || b.getAttribute("data-hold"); }
+  document.querySelectorAll("[data-mod],[data-hold]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var m = modOf(b), i = activeMods.indexOf(m);
+      if (i === -1) activeMods.push(m); else activeMods.splice(i, 1);
+      syncMods();
+    });
+  });
+  function syncMods() {
+    document.querySelectorAll("[data-mod],[data-hold]").forEach(function (b) {
+      var pressed = activeMods.includes(modOf(b));
+      b.classList.toggle("on", pressed);
+      b.setAttribute("aria-pressed", String(pressed));
+    });
+    var held = activeMods.map(function (m) { return MOD_GLYPH[m] || m; }).join("");
+    modHint.textContent = held ? held + " held · tap items" : "Hold to multi-select";
+    document.body.dataset.mods = held ? "1" : "";
+    holdMods();
+  }
+  syncMods();
+
+  /* ---- sheets: zoom and gestures, send text --------------------------- */
+  function openSheet(name) {
+    sheet.dataset.open = name;
+    sheet.querySelectorAll("[data-panel]").forEach(function (el) { el.hidden = el.getAttribute("data-panel") !== name; });
+    sheet.hidden = scrim.hidden = false;
+  }
+  function closeSheet() {
+    sheet.dataset.open = "";
+    sheet.hidden = scrim.hidden = true;
+    pasteInput.value = ""; pasteInput.type = "password";
+    $("pasteShow").textContent = "Show"; $("pasteShow").setAttribute("aria-pressed", "false");
+    $("pasteNote").textContent = "";
+  }
+  scrim.addEventListener("click", closeSheet);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+  $("moreBtn").addEventListener("click", function () { openSheet("more"); });
+
+  // A whole string at once: a pasted password, an address, a code.
+  var clipboardReads = !!(navigator.clipboard && navigator.clipboard.readText);
+  $("pasteClip").hidden = !clipboardReads;
+  document.querySelectorAll("[data-act=paste]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.disabled || !canDrive()) return;
+      openSheet("paste");
+      pasteInput.focus();
+    });
+  });
+  $("pasteClip").addEventListener("click", function () {
+    navigator.clipboard.readText().then(function (text) {
+      pasteInput.value = text || "";
+      $("pasteNote").textContent = text ? "" : "The clipboard is empty.";
+    }).catch(function () { $("pasteNote").textContent = "Clipboard not available here. Paste into the field instead."; });
+  });
+  $("pasteShow").addEventListener("click", function () {
+    var show = pasteInput.type === "password";
+    pasteInput.type = show ? "text" : "password";
+    $("pasteShow").textContent = show ? "Hide" : "Show";
+    $("pasteShow").setAttribute("aria-pressed", String(show));
+  });
+  function sendPaste() {
+    var text = pasteInput.value;
+    if (!text) return;
+    closeSheet();
+    // Straight to the Mac's focused field. Never logged, never stored, never reaches the agent.
+    post("/input", { action: "type_into_focused", scope: "desktop", text: text, secure: true }).catch(function () {});
+  }
+  $("pasteSend").addEventListener("click", sendPaste);
+  pasteInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); sendPaste(); }
+  });
+
+  /* ---- keep the dock above the phone keyboard ------------------------- */
+  //
+  // iOS Safari does NOT shrink the layout viewport when the keyboard
+  // opens — it overlays the page. A dock in normal flow therefore ends
+  // up BEHIND the keyboard. visualViewport reports the area the keyboard
+  // leaves, so the page height is pinned to it and the dock stays reachable.
+  var vv = window.visualViewport;
+  function kbLayout() {
+    if (!vv) return;
+    document.body.classList.toggle("compact", vv.height < 480);
+    document.body.style.height = (vv.offsetTop + vv.height) + "px";
+  }
+  if (vv) {
+    kbLayout();
+    vv.addEventListener("resize", kbLayout);
+    vv.addEventListener("scroll", kbLayout);
+  }
+  window.addEventListener("orientationchange", function () {
+    setTimeout(kbLayout, 250);
+  });
+  // The stage changes size with the keyboard, the cards and rotation; the
+  // view keeps its centre and is re-fitted.
+  function refit() { if (!pinch && !(touch && touch.mode === "pan")) { clampView(); applyView(false); } }
+  if (window.ResizeObserver) new ResizeObserver(refit).observe(stage);
+  window.addEventListener("resize", refit);
+
+  renderOwner();
+  applyView(false);
+  startPolling();
+  pollControl();
+  pollTimers.push(setInterval(pollControl, 1200));
+  // Consent prompts are rare but blocking, so they are polled for
+  // continuously: the phone has to know a prompt is up even when the
+  // human did not just tap it. The server caches the probe for a few
+  // seconds, so this is not one osascript per poll.
+  pollConsent();
+  pollTimers.push(setInterval(pollConsent, 2500));
+  // The Mac's text-field rects: refreshed often enough that a tap lands on
+  // the right one, cheaply enough not to matter.
+  kbPollFields();
+  pollTimers.push(setInterval(kbPollFields, 900));
+})();
+</script>
+</body>
+</html>

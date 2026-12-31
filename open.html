@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Open Mac desktop</title><style>:root{color-scheme:dark;font:17px/1.5 system-ui;background:#101216;color:#f0f1f2}main{max-width:26rem;margin:18vh auto;padding:1.25rem}h1{font-size:1.6rem}p{color:#c4cbd4}</style><main><h1>Mac desktop</h1><p id="message" role="status">Opening your private session…</p><noscript>Enable JavaScript, then request a new link with /remote in your private Telegram chat.</noscript></main><script>
+(async () => {
+  const ticket = location.hash.slice(1);
+  history.replaceState(null, '', '/open');
+  try {
+    if (location.protocol !== 'https:' && !['127.0.0.1','localhost','[::1]'].includes(location.hostname)) throw Error();
+    if (!/^[A-Za-z0-9_-]{43}$/.test(ticket)) throw Error();
+    const response = await fetch('/redeem', {method:'POST', credentials:'same-origin', cache:'no-store', redirect:'error', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ticket}), signal:AbortSignal.timeout(12000)});
+    if (!response.ok) throw Error();
+    location.replace('/');
+  } catch {
+    document.getElementById('message').textContent = 'This private link could not be opened. It may have expired or already been used. Send /remote in your private Telegram chat for a fresh link.';
+  }
+})();
+</script></html>
